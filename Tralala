@@ -1,0 +1,437 @@
+--[[ Venice | Name Them All - Auto Answer v6
+     Detection: RoundStarted remote + on-screen category scraping + manual override.
+     Any source that resolves a category arms the same handler.
+]]
+
+if getgenv().NTA_Loaded then pcall(function() getgenv().NTA_Unload() end) end
+getgenv().NTA_Loaded = true
+
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
+local VirtualInputManager = game:GetService("VirtualInputManager")
+local player = Players.LocalPlayer
+
+local State = { running = false, delay = 0.1, category = nil, fired = 0, total = 0, source = "-" }
+local Conns = {}
+local gen = 0
+local function bind(c) table.insert(Conns, c) return c end
+
+-- ============================================================
+-- DATA
+-- ============================================================
+local DATA = {
+	["Clothing Types"] = {"Furisode","Houppelande","Panniers","Doublet","Hakama","Sarong","Kaftan","Duster","Tabard","Jerkin","Peplum","Culottes","Jodhpurs","Breeches","Corset","Petticoat","Anorak","Parka","Peacoat","Duffel coat","Cape","Cloak","Mantle","Shawl","Stole","Cravat","Ascot","Bow tie","Cummerbund","Sporran","Trews","Chaps","Palazzo pants","Jeggings","Leggings","Tights","Stockings","Bloomers","Chemise","Camisole","Bodice","Bustier","Crop top","Tube top","Halter top","Turtleneck","Henley","Guernsey","Bolero","Bomber jacket","Varsity jacket","Windbreaker","Raincoat","Boubou","Agbada","Hanbok","Cheongsam","Ao dai","Dirndl","Lederhosen","Yukata","Haori","Obi","Geta","Tabi","Loafers","Brogues","Espadrilles","Moccasins","Clogs","Galoshes","Waders","Spats","Gaiters","Leg warmers","Mittens","Gauntlets","Balaclava","Beret","Fedora","Trilby","Bowler","Boater","Cloche","Beanie","Deerstalker","Sombrero","Fez","Turban","Keffiyeh","Uniform","Lanyard","Derby shoes","Chukka boots","Panama hat","Smock","Cardigan","Overalls","Blazer","Trench coat","Sundress","Romper"},
+	["Things That Are Funny"] = {"Jesters","Joy buzzer","Custard pie","Groucho glasses","Gorilla suit","Chicken suit","Clown car","Clown shoes","Red nose","Squeaky toy","Whoopee cushion","Rubber chicken","Banana peel","Dad jokes","One-liners","Knock-knock jokes","Cringe","Bloopers","Outtakes","Fail videos","Cat videos","Reaction images","Shitposts","Sketch comedy","Improv","Roasts","Parody songs","Spoofs","Satire","Caricatures","Comic strips","Joke books","Laugh tracks","Canned laughter","Tiny car","Oversized clothes","Mismatched socks","Bad puns","Awkward silence","Pigs","Grumpy Cat","Crab Rave","Olaf","Comics","Capybaras","Hyenas","Mimes","Mustaches","Puns","Memes","Clowns","Slapstick","Pranks","Stand up","Tickling","Pie in the face","Funny bones"},
+	["Animals That Eat Meat"] = {"Margay","Ocelot","Wolverine","Binturong","Serval","Caracal","Dhole","Fossa","Pollock","Aye-aye","Pallas cat","Beluga","Eagle Owl","Fishing cat","Honey badger","Lynx","Bobcat","Cougar","Panther","Snow leopard","Clouded leopard","African wild dog","Coyote","Jackal","Dingo","Arctic fox","Fennec fox","Raccoon","Marten","Mink","Weasel","Polecat","Fisher","Civet","Genet","Meerkat","Sun bear","Sloth bear","Polar bear","Grizzly bear","Sea otter","Leopard seal","Orca","Sperm whale","Barracuda","Piranha","Moray eel","Conger eel","Squid","Octopus","Cuttlefish","Mantis shrimp","Praying mantis","Dragonfly","Wolf spider","Tarantula","Scorpion","Centipede","Monitor lizard","Gila monster","Reticulated python","Anaconda","Boa constrictor","Rattlesnake","Cobra","Viper","Kestrel","Buzzard","Condor","Secretary bird","Shrike","Cormorant","Jaguar","Puma","Leopard","Cheetah","Hyena","Crocodile","Alligator","Komodo dragon","Wolf","Lion","Tiger","Shark","Eagle","Hawk","Falcon","Osprey","Pelican","Mongoose","Ferret","Stoat","Badger"},
+	["Expensive Things"] = {"Stadium","Private island","Vineyard","Chateau","Palace","Estate","Penthouse","Mansion","Bugatti","Koenigsegg","Pagani","McLaren","Rolls Royce","Bentley","Maybach","Porsche","Mega yacht","Private jet","Helicopter","Submarine","Space shuttle","Supercomputer","Faberge egg","Crown jewels","Tiara","Necklace","Patek Philippe","Audemars Piguet","Cartier","Tiffany","Birkin bag","Louboutin shoes","Couture gown","Grand piano","Stradivarius violin","First edition book","Rare stamp","Mona Lisa","Chandelier","Persian rug","Antique furniture","Sculpture","Winery","Racehorse","Caviar","Truffle","Diamond","Emerald","Sapphire","Ruby","Platinum","Gold bar","Pearl","Oil painting","Jewelry","Pool","Rocket","Ship","Airplane","Game console","Gas","Groceries","Sneakers","Yacht"},
+	["Things in a Kitchen"] = {"Thermometer","Mandoline","Food processor","Immersion blender","Stand mixer","Rice cooker","Pressure cooker","Air fryer","Waffle iron","Sandwich press","Espresso machine","French press","Juicer","Grinder","Mixer","Water dispenser","Oven mitt","Gas Lighter","Spatula","Whisk","Colander","Grater","Peeler","Ladle","Tongs","Cutting board","Kettle","Toaster","Blender","Microwave","Stove","Oven","Fridge","Sink","Dish rack","Funnel","Measuring cup","Rolling pin","Skewer","Trivet","Stockpot","Wok","Baking sheet","Muffin tin","Cake pan","Loaf pan","Pie dish","Ramekin","Mixing bowl","Measuring spoons","Scale","Timer","Apron","Dish towel","Pot holder","Coaster","Dish soap","Sponge","Scrub brush","Dishwasher","Range hood","Pantry","Spice rack","Salt shaker","Pepper mill","Knife block","Sharpener","Can opener","Bottle opener","Corkscrew","Ice cream scoop","Melon baller","Zester","Teapot","Cutlery drawer","Faucet","Garbage disposal","Compost bin","Freezer"},
+	["Girl's Names"] = {"Shahida","Nahed","Laiba","Nazia","Shazia","Hania","Mahrukh","Rukhsar","Mirha","Zeenia","Danqing","Deepika","Akosua","Maryam","Amelie","Anais","Bernadette","Camille","Celeste","Celine","Colette","Coraline","Daphne","Delilah","Elodie","Eloise","Estelle","Fiona","Fleur","Freya","Gemma","Genevieve","Greta","Heidi","Helena","Ines","Iris","Isla","Ivy","Jasmine","Josie","Juliette","Karina","Katya","Kira","Lara","Lila","Lola","Lucia","Mabel","Marisol","Matilda","Maya","Nadine","Nina","Noor","Odette","Paloma","Pia","Quinn","Ramona","Renee","Sabine","Selma","Sienna","Simone","Sonia","Stella","Suki","Talia","Tamara","Tessa","Thea","Valentina","Vera","Viola","Wren","Yara","Yvette","Zoya","Adaeze","Amina","Chioma","Halima","Kemi","Nneka","Sade","Zainab","Hana","Sora","Aiko","Emiko","Haruka","Kaori","Natsumi","Rina","Yumi","Anjali","Divya","Kavya","Meera","Nisha","Riya","Tanvi","Ayesha","Fatima","Priya","Amara","Zara","Nadia","Leila"},
+	["Animals That Eat Plants"] = {"Red eared slider","Fruit fly","Paper wasp","Raccoon dog","Sparrow","Crow","Bison","Buffalo","Yak","Antelope","Gazelle","Impala","Kudu","Eland","Oryx","Wildebeest","Gerenuk","Dik-dik","Springbok","Ibex","Chamois","Markhor","Bighorn sheep","Mouflon","Musk ox","Caribou","Reindeer","Elk","Muntjac","Roe deer","Sambar","Pudu","Vicuna","Guanaco","Bactrian camel","Pygmy hippo","Malayan tapir","Pika","Vole","Lemming","Gerbil","Hamster","Guinea pig","Capybara","Agouti","Chinchilla","Rock hyrax","Colobus monkey","Langur","Howler monkey","Proboscis monkey","Macaque","Mandrill","Gorilla","Orangutan","Chimpanzee","Bonobo","Gibbon","Sifaka","Indri","Loris","Tarsier","Fruit bat","Manatee","Dugong","Koala","Panda","Red panda","Sloth","Tree kangaroo","Quokka","Wombat","Possum","Wallaby","Giraffe","Elephant","Zebra","Hippo","Rhinoceros","Camel","Llama","Alpaca","Deer","Rabbit","Hare","Sheep","Goat","Cow","Horse","Tapir","Okapi","Beaver","Moose"},
+	["Foods You Eat With Your Hands"] = {"Pupusa","Arepa","Sugarcane","Dumplings","Pakora","Samosa","Empanada","Onigiri","Shawarma","Gyro","Souvlaki","Satay","Corn dog","Bagel","Croissant","Panini","Baguette","Focaccia","Flatbread","Naan","Pita","Chapati","Tortilla","Tostada","Quesadilla","Nachos","Taquito","Flauta","Gordita","Bao","Spring roll","Egg roll","Lumpia","Gyoza","Potsticker","Wonton","Siu mai","Banh mi","Roti canai","Paratha","Chaat","Pani puri","Vada pav","Dosa","Idli","Kebab","Kofta","Sausage roll","Pasty","Kibbeh","Fatayer","Manakish","Tamale","Hot pocket","Calzone","Stromboli","Garlic bread","Breadstick","Cheese stick","Chicken nuggets","Fish sticks","Tater tots","Mozzarella sticks","Onion rings","Potato wedges","Baked potato","Ice cream cone","Churro","Donut","Waffle","Pancake","Rice","Pizza","Burger","Sandwich","Taco","Hot dog","Fries","Chips","Wings","Cookie","Apple","Banana","Grapes","Wrap","Burrito","Pretzel","Biscuit"},
+	["Things in Nature"] = {"Seed","Tornado","Dune","National park","Boulder","Ravine","Gorge","Chasm","Crevasse","Sinkhole","Cavern","Stalactite","Stalagmite","Spring","Stream","Brook","Creek","Rapids","Delta","Estuary","Lagoon","Marsh","Bog","Fen","Tundra","Taiga","Savanna","Prairie","Steppe","Heath","Moor","Thicket","Grove","Copse","Glade","Clearing","Canopy","Undergrowth","Bramble","Vine","Ivy","Lichen","Algae","Toadstool","Wildflower","Bluebell","Thistle","Nettle","Reed","Cattail","Lily pad","Tide pool","Salt flat","Mesa","Butte","Plateau","Ridge","Summit","Bluff","Headland","Peninsula","Isthmus","Archipelago","Atoll","Kelp forest","Whirlpool","Frost","Icicle","Snowdrift","Mist","Haze","Squall","Gale","Breeze","Gust","Downpour","Drizzle","Waterfall","Canyon","Glacier","Volcano","Geyser","Rainforest","Meadow","Swamp","Coral reef","Cliff","Valley","River","Mountain","Forest","Lake","Beach","Sunset","Cloud","Lightning","Moss","Fern","Pinecone"},
+	["Things You Can Do on A Phone"] = {"Code","Check Voicemail","Dictate a message","Level a shelf","Identify a song","Identify a plant","Translate a menu","Group chat","Voice memo","Edit photos","Apply filters","Crop an image","Share a photo","Post a story","Go live","Stream","Watch a movie","Browse the web","Search","Get directions","Check traffic","Order a taxi","Track a package","Check bank balance","Send money","Split a bill","Scan a document","Sign a PDF","Join a meeting","Attend class","Learn a language","Practice flashcards","Read the news","Check stocks","Track fitness","Log calories","Count steps","Sleep tracking","Meditate","Set reminders","Use a flashlight","Measure a room","Book a hotel","Check in for a flight","Get a boarding pass","Show a ticket","Pay at a register","Tap to pay","Unlock a door","Check a camera","Make a playlist","Shuffle","Post","Download apps","Email","Call","Text","Scroll","Take photos","Record video","Play games","Listen to music","Set alarm","Check weather","Facetime","Shop","Order food","Pay bills","Book a ride","Scan a QR code","Video call","Use GPS"},
+	["Things In a Hospital"] = {"Nebulizer","Sharps container","Spirometer","Pulse oximeter","Otoscope","Plasma","Blood pressure cuff","Sterilizer","IV pole","Ventilator","Incubator","Forceps","Operating table","Money","Ultrasound","Glucose","Gurney","Crash cart","Defibrillator","EKG machine","MRI scanner","CT scanner","Operating room","Recovery room","ICU","NICU","ER","Triage desk","Bedpan","Bed rails","Call button","Oxygen tank","Nasal cannula","Oxygen mask","IV bag","Drip","Catheter","Feeding tube","Heart monitor","Blood bag","Blood test","Lab coat","Surgical mask","Face shield","Sterile gloves","Gown","Hospital bracelet","Chart","Pen light","Stethoscope","Reflex hammer","Suture kit","Scalpel","Gauze","Cotton swab","Antiseptic","Sanitizer","Bed curtain","Privacy screen","Wheelchair","Elevator","Cafeteria","Chapel","Gift shop","Helipad","Stretcher","Syringe","Bandage","X-ray","Scrubs","Pharmacy","Ambulance"},
+	["Things That Are Yellow"] = {"Citrine","Chartreuse","Canola field","Dandelion","Saffron rice","Turmeric","Goldenrod","Forsythia","Laburnum","Mimosa","Coreopsis","Starfruit","Quince","Loquat","Golden delicious apple","Yellow bell pepper","Summer squash","Sunflower field","Black-eyed susan","Yellow rose","Jonquil","Primrose","Pansy","Snapdragon","Goldfinch","Oriole","Meadowlark","Bumblebee","Monarch butterfly","Firefly","Yellowjacket","Road markings","Hard hat","Rubber boots","Life jacket","Beach ball","Pool noodle","Post-it note","Manila folder","Banana slug","Lemon curd","Cornbread","Golden syrup","Maple leaf","Buttercup","Marigold","Topaz","Sulfur","Banana","Lemon","Sunflower","Corn","School bus","Rubber duck","Canary","Honey","Mustard","Pineapple","Chick","Bees","Sun","Gold","Daffodil","Egg yolk","Taxi","Highlighter","Traffic light","Fire hydrant","Umbrella","Custard","Cheese","Butter"},
+	["Things At A Theme Park"] = {"Music Express","Top spin","Gravitron","Scrambler","Zipper","Wooden coaster","Inverted coaster","Launch coaster","Kiddie coaster","Dark ride","Splash ride","Flume","Rapids ride","Skycoaster","Waltzer","Matterhorn","Round-up","Enterprise","Rotor","Funhouse","Mirror maze","Laser tag","Midway games","Ring toss","Strength tester","Fortune teller","Photo booth","Face painting","Balloon artist","Caricature artist","Cotton candy cart","Popcorn cart","Dippin dots","Souvenir stand","Plush prizes","Prize wall","Height chart","Park map","Queue line","Fast pass lane","Locker rental","Stroller parking","Lost and found","First aid station","Guest services","Park bench","Fountain","Topiary","Costumed character","Parade float","Fireworks show","Light show","Stage show","DJ booth","Water park","Drinks","Swing ride","Drop Tower","Teacups","Tilt-a-Whirl","Roller coaster","Ferris wheel","Carousel","Bumper cars","Log flume","Haunted house","Funnel cake","Popcorn","Ticket booth","Mascot","Arcade","Candy floss","Churro"},
+	["Drinks"] = {"Doogh","Sugarcane juice","Barley water","Yerba mate","Lift","ACE Juice","Dalgona","Tepache","Kombucha","Kvass","Lassi","Macchiato","Cortado","Flat white","Ristretto","Lungo","Doppio","Turkish coffee","Greek coffee","Vietnamese coffee","Irish coffee","Eggnog","Mulled wine","Gluhwein","Sangria","Mimosa","Bellini","Bloody Mary","Margarita","Mojito","Daiquiri","Pina colada","Cosmopolitan","Martini","Negroni","Old fashioned","Whiskey sour","Gin and tonic","Tequila sunrise","Long island iced tea","Moscow mule","Aperol spritz","Prosecco","Champagne","Cava","Sake","Soju","Baijiu","Shochu","Mead","Perry","Pilsner","Lager","Stout","Porter","Ale","Wheat beer","Kefir","Buttermilk","Ayran","Mango lassi","Falooda","Rose milk","Badam milk","Thai tea","Bubble tea","Chai latte","Golden milk","Bone broth","Coconut water","Aloe water","Birch water","Electrolyte drink","Tonic water","Squash","Cordial","Ribena","Lucozade","Irn bru","Water","Milk","Coffee","Tea","Juice","Soda","Lemonade","Smoothie","Milkshake","Beer","Wine","Whiskey","Vodka","Cider","Cocoa","Horchata"},
+	["Superheroes & Villains"] = {"Hancock","Viperion","Deathstroke","Nakia","Ulquiorra","Plastic Man","Rhino","Doctor Doom","Kang","Two-Face","Riddler","Penguin","Scarecrow","Poison Ivy","Mr Freeze","Clayface","Ra's al Ghul","Red Hood","Reverse Flash","Captain Cold","Gorilla Grodd","Sinestro","Brainiac","Doomsday","General Zod","Ultron","Red Skull","Baron Zemo","Abomination","Mysterio","Vulture","Sandman","Electro","Kraven","Carnage","Kingpin","Bullseye","Mystique","Sabretooth","Juggernaut","Apocalypse","Mr Sinister","Green Lantern","Cyborg","Martian Manhunter","Green Arrow","Black Canary","Hawkman","Shazam","Nightwing","Robin","Batgirl","Supergirl","Starfire","Raven","Beast Boy","Storm","Wolverine","Cyclops","Jean Grey","Professor X","Rogue","Gambit","Nightcrawler","Colossus","Daredevil","Punisher","Luke Cage","Iron Fist","Jessica Jones","Doctor Strange","Scarlet Witch","Vision","Falcon","Winter Soldier","War Machine","Ant-Man","Wasp","Black Panther","Hawkeye","Black Widow","She-Hulk","Ms Marvel","Captain Marvel","Nova","Silver Surfer","Ghost Rider","Blade","Moon Knight","Joker","Thanos","Loki","Magneto","Venom","Green Goblin","Lex Luthor","Harley Quinn","Catwoman","Bane","Superman","Batman","Spiderman","Iron Man","Thor","Hulk","Captain America","Wonder Woman","Flash","Aquaman"},
+	["Sports Equipment"] = {"Tracksuit","Elbow pads","Stumps","Paddle","Club","Cue","Mallet","Pole","Javelin","Discus","Shot put","Agility ladder","Resistance band","Jump rope","Medicine ball","Kettlebell","Dumbbell","Barbell","Weight plate","Squat rack","Treadmill","Rowing machine","Exercise bike","Elliptical","Foam roller","Balance board","Swiss ball","Ankle weights","Lifting belt","Chalk","Grip tape","Ice pack","Heat pack","Knee brace","Ankle brace","Wrist guard","Elbow brace","Shoulder pad","Chest protector","Jockstrap","Spikes","Studs","Turf shoes","Court shoes","Racing flats","Timing chip","Shot clock","Crossbar","Upright","Goal line","Flag","Air horn","Whiteboard","Tactics board","Ball","Bat","Racket","Net","Goal","Helmet","Gloves","Pads","Cleats","Jersey","Whistle","Cone","Hurdle","Puck","Stick","Hoop","Goggles","Shin guards","Mouthguard","Stopwatch","Scoreboard"},
+	["Things in the Ocean"] = {"Snook","Sloop","Abalone","Nudibranch","Dugong","Siphonophore","Coelacanth","Nautilus","Oarfish","Bodyboard","Leafy sea dragon","Little penguin","Cable","Plane wreck","Anchovy","Sardine","Herring","Mackerel","Haddock","Hake","Halibut","Flounder","Sole","Turbot","Skate","Manta ray","Stingray","Moray eel","Trevally","Snapper","Grouper","Wrasse","Parrotfish","Surgeonfish","Lionfish","Pufferfish","Triggerfish","Angelfish","Butterflyfish","Clownfish","Seahorse","Pipefish","Seadragon","Frogfish","Anglerfish","Viperfish","Lanternfish","Gulper eel","Fangtooth","Blobfish","Sunfish","Marlin","Sailfish","Porpoise","Pilot whale","Humpback whale","Sperm whale","Blue whale","Fin whale","Minke whale","Orca","Narwhal","Beluga","Walrus","Fur seal","Elephant seal","Leopard seal","Sea otter","Sea turtle","Leatherback","Hawksbill","Loggerhead","Box jellyfish","Sea nettle","Portuguese man o war","Comb jelly","Sea anemone","Tube worm","Barnacle","Mussel","Clam","Oyster","Scallop","Conch","Whelk","Limpet","Chiton","Sea slug","Sea hare","Cuttlefish","Squid","Octopus","Horseshoe crab","Hermit crab","Spider crab","King crab","Blue crab","Fiddler crab","Fish","Whale","Shark","Coral","Seaweed","Sand","Wave","Jellyfish","Crab","Lobster","Starfish","Shell","Tide","Current","Shipwreck","Pearl","Kelp","Dolphin","Turtle","Anemone"},
+	["Birds"] = {"Hoopoe","Cuckoo","Albatross","Petrel","Shearwater","Gannet","Booby","Frigatebird","Tropicbird","Cormorant","Anhinga","Egret","Bittern","Spoonbill","Jabiru","Marabou","Kite","Harrier","Buteo","Sea eagle","Fish eagle","Snake eagle","Bateleur","Caracara","Merlin","Hobby","Goshawk","Sparrowhawk","Coopers hawk","Red tailed hawk","Gyrfalcon","Peregrine falcon","Prairie falcon","Snowy owl","Barn owl","Tawny owl","Screech owl","Great horned owl","Burrowing owl","Nightjar","Nighthawk","Whip poor will","Swift","Swallow","Martin","Bee eater","Roller","Hornbill","Aracari","Barbet","Flicker","Sapsucker","Nuthatch","Treecreeper","Wren","Dipper","Catbird","Mockingbird","Vireo","Warbler","Redstart","Wheatear","Flycatcher","Phoebe","Kingbird","Eagle","Hawk","Owl","Crow","Raven","Sparrow","Robin","Cardinal","Parrot","Peacock","Flamingo","Penguin","Ostrich","Swan","Duck","Pigeon","Hummingbird","Woodpecker","Toucan","Vulture","Heron","Ibis","Magpie","Nightingale","Pelican","Stork","Kingfisher"},
+	["Cartoons & TV Shows"] = {"Office","The Sopranos","The Wire","Parks and Recreation","Brooklyn Nine Nine","Arrested Development","Seinfeld","Cheers","Frasier","How I Met Your Mother","Big Bang Theory","Modern Family","Malcolm in the Middle","Ted Lasso","Schitt's Creek","Succession","Better Call Saul","Mad Men","The Crown","The Boys","Invincible","Arcane","Castlevania","Attack on Titan","Demon Slayer","Jujutsu Kaisen","One Piece","Naruto","Bleach","My Hero Academia","Fullmetal Alchemist","Cowboy Bebop","Death Note","Sailor Moon","Hey Arnold","Rugrats","Ren and Stimpy","Animaniacs","Pinky and the Brain","Dexter's Laboratory","Powerpuff Girls","Samurai Jack","Courage the Cowardly Dog","Codename Kids Next Door","Fairly Oddparents","Danny Phantom","Jimmy Neutron","Invader Zim","Total Drama","Regular Show","Amazing World of Gumball","Steven Universe","Owl House","Amphibia","Phineas and Ferb","Kim Possible","Recess","Doug","Pepper Ann","Simpsons","Spongebob","Family Guy","South Park","Pokemon","Scooby Doo","Tom and Jerry","Looney Tunes","Avatar","Rick and Morty","Friends","Breaking Bad","Stranger Things","Game of Thrones","Dragon Ball Z","Adventure Time","Gravity Falls","Bob's Burgers","Futurama","Bluey"},
+	["Food You Eat With a Spoon"] = {"Posset","Falooda","Gulab jamun","Menudo","Raita","Caldo verde","Kheer","Pozole","Panna cotta","Borscht","Congee","Gazpacho","Egg drop soup","Tapioca","Broth","Sorbet","Udon","Acai bowl","Bisque","Chowder","Minestrone","Ribollita","Pho","Ramen","Soba","Tom yum","Wonton soup","Hot and sour soup","Miso soup","Matzo ball soup","Split pea soup","Lentil soup","Black bean soup","French onion soup","Cream of mushroom","Potato leek","Butternut squash soup","Clam chowder","Lobster bisque","Gumbo","Jambalaya","Risotto","Paella","Polenta","Grits","Okayu","Arroz caldo","Rice pudding","Semolina pudding","Sago pudding","Bread pudding","Trifle","Eton mess","Fool","Syllabub","Creme caramel","Flan","Creme brulee","Zabaglione","Mousse","Tiramisu","Affogato","Granita","Shaved ice","Halo halo","Bingsu","Ais kacang","Cendol","Chia pudding","Overnight oats","Protein shake","Smoothie bowl","Yogurt bowl","Cream of wheat","Soup","Cereal","Yogurt","Pudding","Ice cream","Rice","Oatmeal","Chili","Stew","Mashed potatoes","Custard"},
+	["Jobs"] = {"Glazier","Taxidermist","Farrier","Actuary","Sommelier","Cooper","Scaffolder","Exterminator","Conductor","Typist","Locksmith","Boilermaker","Mason","Bricklayer","Plasterer","Roofer","Painter","Joiner","Cabinetmaker","Upholsterer","Tiler","Groundskeeper","Gardener","Landscaper","Arborist","Forester","Ranger","Lobsterman","Deckhand","Captain","Navigator","Stevedore","Longshoreman","Trucker","Courier","Postman","Dispatcher","Signal operator","Ticket inspector","Flight attendant","Baggage handler","Air traffic controller","Meteorologist","Geologist","Surveyor","Cartographer","Archaeologist","Anthropologist","Historian","Archivist","Librarian","Curator","Restorer","Auctioneer","Appraiser","Broker","Underwriter","Adjuster","Auditor","Bookkeeper","Clerk","Receptionist","Secretary","Stenographer","Translator","Interpreter","Proofreader","Editor","Copywriter","Journalist","Broadcaster","Camera operator","Sound engineer","Stagehand","Usher","Choreographer","Dancer","Comedian","Magician","Puppeteer","Ringmaster","Doctor","Nurse","Teacher","Lawyer","Engineer","Pilot","Chef","Waiter","Firefighter","Dentist","Veterinarian","Architect","Artist","Musician","Actor","Plumber","Electrician","Mechanic","Farmer","Judge","Welder"},
+	["Things in a Suitcase"] = {"Sketchbook","Kettle","Tampon","Sanitary pads","Diapers","Belt","Tie","Scarf","Gloves","Hat","Sandals","Flip flops","Sneakers","Boots","Swimsuit","Bikini","Rash guard","Raincoat","Jacket","Sweater","Hoodie","Jeans","Shorts","Skirt","Dress","Socks","Underwear","Pajamas","Robe","Slippers","Laundry bag","Travel pillow","Eye mask","Earplugs","Motion sickness pills","Painkillers","Plasters","Antiseptic","Insect repellent","After sun","Lip balm","Moisturizer","Face wash","Soap","Body wash","Loofah","Washcloth","Comb","Hair ties","Bobby pins","Hair dryer","Straightener","Curling iron","Makeup bag","Foundation","Mascara","Lipstick","Nail file","Tweezers","Mirror","Perfume","Cologne","Jewelry roll","Watch","Charger","Power bank","Adapter","Headphones","Earbuds","Laptop","Tablet","Kindle","Camera","Memory card","Tripod","Drone","Guidebook","Map","Tickets","Boarding pass","Currency","Money belt","Padlock","Luggage tag","Clothes","Toothbrush","Shampoo","Passport","Towel","Sunglasses","Book","Snacks","Sunscreen","Wallet","Hairbrush","Deodorant","Razor","Medication","Umbrella","Neck pillow"},
+	["Hairstyles"] = {"Pouf","Liberty spikes","Ducktail","Pageboy","Queue","Tonsure","Bouffant","Flat top","Shag","Circle beard","Quiff","Beehive","Pompadour","Crew cut","Induction cut","Butch cut","Brush cut","High and tight","Regulation cut","Fade","Taper fade","Skin fade","Drop fade","Undercut","Comb over","Slick back","Spiky","Textured crop","French crop","Caesar cut","Bowl cut","Mushroom cut","Mop top","Curtained","Center part","Middle part","Side part","Wet look","Finger waves","Marcel waves","Pin curls","Ringlets","Corkscrew curls","Spiral curls","Loose curls","Crimped","Straightened","Blowout","Blunt cut","Layered cut","Wolf cut","Mullet","Rat tail","Jheri curl","Perm","Body wave","Texturizer","Mini twists","Box braids","Knotless braids","Fulani braids","Ghana braids","Senegalese twists","Locs","Faux locs","Dreadlocks","Micro locs","Sisterlocks","Bantu knots","Cornrows","Braided crown","Halo braid","Fishtail braid","Dutch braid","Waterfall braid","Milkmaid braid","Rope braid","Bubble braid","Space buns","Top knot","Messy bun","Ballerina bun","Chignon","French twist","Teased","Hair extensions","Weave","Wig","Toupee","Bob","Pixie cut","Ponytail","Braid","Bun","Mohawk","Afro","Buzz cut","French braid","Pigtails","Fringe","Waves"},
+	["Emotions"] = {"Apathetic","Sonder","Melancholy","Euphoric","Nonchalant","Nostalgic","Elated","Ecstatic","Jubilant","Thrilled","Overjoyed","Delighted","Pleased","Cheerful","Upbeat","Optimistic","Inspired","Moved","Touched","Tender","Affectionate","Fond","Adoring","Smitten","Infatuated","Flustered","Bashful","Shy","Timid","Sheepish","Guilty","Remorseful","Regretful","Ashamed","Humiliated","Defeated","Discouraged","Despairing","Hopeless","Gloomy","Blue","Dejected","Sullen","Grumpy","Irritable","Cranky","Moody","Restless","Uneasy","Tense","Edgy","Jittery","Panicked","Terrified","Horrified","Alarmed","Startled","Shocked","Dazed","Stunned","Bewildered","Puzzled","Perplexed","Intrigued","Fascinated","Captivated","Absorbed","Focused","Determined","Resolute","Tenacious","Ambitious","Eager","Keen","Enthusiastic","Exhilarated","Invigorated","Refreshed","Serene","Tranquil","Peaceful","Mellow","Relaxed","Satisfied","Fulfilled","Relieved","Safe","Secure","Thankful","Happy","Sad","Angry","Excited","Nervous","Scared","Surprised","Confused","Bored","Jealous","Proud","Embarrassed","Grateful","Anxious","Calm","Frustrated","Hopeful","Lonely","Content","Curious"},
+	["Things That Are Sweet"] = {"Barfi","Rasgulla","Kulfi","Jalebi","Agave syrup","Chin chin","Stevia","Gulab jamun","Nougat","Lychee","Halva","Dulce de leche","Fig","Baklava","Chocolate syrup","Sweet bread","Guava juice","Coconut water","Fondant","Icing","Frosting","Buttercream","Ganache","Meringue","Pavlova","Macaron","Macaroon","Truffle","Praline","Toffee","Butterscotch","Fudge","Brittle","Marzipan","Royal icing","Sugar glass","Rock candy","Candy floss","Marshmallow fluff","Blancmange","Semifreddo","Gelato","Sherbet","Ice lolly","Popsicle","Jelly","Jam","Marmalade","Preserve","Compote","Coulis","Treacle","Molasses","Golden syrup","Corn syrup","Date syrup","Nectar","Horchata","Bubble tea","Sweet tea","Thai iced tea","Mango sticky rice","Sweet rice","Coconut rice","Halwa","Laddu","Peda","Ras malai","Sandesh","Malpua","Imarti","Kunafa","Basbousa","Maamoul","Loukoumades","Melomakarona","Panettone","Stollen","Fruitcake","Christmas pudding","Treacle tart","Bakewell tart","Jam roly poly","Sticky toffee pudding","Victoria sponge","Battenberg","Honey","Sugar","Maple syrup","Candy","Cake","Cookie","Ice cream","Chocolate","Caramel","Marshmallow","Donut","Syrup"},
+	["Things That Have a Tail"] = {"Kinkajou","Musical note","Binturong","Pangolin","Kurama","Opossum","Coin","Blue whale","Howler monkey","Grouper","Wagtail","Roadrunner","Chipmunk","Prairie dog","Marmot","Gopher","Mole","Shrew","Hedgehog","Tenrec","Elephant shrew","Aardvark","Anteater","Armadillo","Lemur","Galago","Bushbaby","Baboon","Mandrill","Colobus","Langur","Spider monkey","Squirrel monkey","Capuchin","Tamarin","Marmoset","Gibbon","Siamang","Orangutan","Gorilla","Chimp","Bonobo","Elk","Moose","Caribou","Antelope","Gazelle","Impala","Kudu","Springbok","Oryx","Wildebeest","Okapi","Bison","Buffalo","Yak","Goat","Ibex","Ram","Llama","Alpaca","Camel","Donkey","Mule","Zebu","Bull","Boar","Warthog","Hippo","Rhino","Tapir","Hyena","Jackal","Coyote","Dingo","Wolverine","Badger","Otter","Weasel","Ferret","Stoat","Mink","Marten","Skunk","Raccoon","Coati","Civet","Genet","Meerkat","Dog","Cat","Horse","Cow","Monkey","Lizard","Snake","Fish","Scorpion","Kangaroo","Squirrel","Fox","Peacock","Beaver","Rat","Mouse","Tiger","Lion","Zebra","Giraffe","Comet"},
+	["Furniture"] = {"Settee","Kneeler","Pedestal table","Tansu","Fainting couch","Lowboy","Highboy","Etagere","Display cabinet","Ottoman","Salt lamp","Moon lamp","Floating shelf","Sideboard","Credenza","Buffet","Side table","End table","Coffee table","Console table","Dining table","Kitchen island","Bar cart","Bar stool","Daybed","Chaise lounge","Loveseat","Sectional","Sleeper sofa","Futon","Rocking chair","Glider","Bean bag","Pouf","Floor cushion","Floor lamp","Table lamp","Desk lamp","Sconce","Chandelier","Pendant light","Wall shelf","Corner shelf","Ladder shelf","Cube storage","Shoe rack","Coat rack","Umbrella stand","Hall tree","Storage ottoman","Chest","Hope chest","Armoire","Linen closet","China cabinet","Wine rack","Bar cabinet","Bookcase","Filing cabinet","Standing desk","Gaming chair","Office chair","Footstool","Vanity table","Medicine cabinet","Towel rack","Laundry hamper","Ironing board","Drying rack","Step stool","High chair","Crib","Bunk bed","Loft bed","Murphy bed","Canopy bed","Four poster","Hammock chair","Egg chair","Papasan","Adirondack chair","Deck chair","Director's chair","Folding chair","Stacking chair","School desk","Podium","Lectern","Chair","Table","Bed","Sofa","Couch","Desk","Bookshelf","Dresser","Wardrobe","Bench","Stool","Cabinet","Nightstand","Armchair","Hutch"},
+	["Things Made of Metal"] = {"Bolt cutters","Cast iron","Locker","Subway","Cable","Hinge","Space station","Spaceship","Staple","Thimble","Needle","Tack","Rivet","Washer","Nut","Screwdriver","Pliers","Chisel","File","Saw","Blade","Scissors","Shears","Tongs","Ladle","Whisk","Grater","Peeler","Corkscrew","Can opener","Bottle cap","Jar lid","Tin can","Soda can","Aluminum foil","Baking tray","Cake tin","Frying pan","Saucepan","Kettle","Toaster","Cutlery","Mug","Flask","Thermos","Water bottle","Lunch box","Keyring","Padlock","Chain","Shackle","Latch","Bolt","Doorknob","Door handle","Letterbox","Mailbox","Fence post","Gate","Railing","Balustrade","Fire escape","Grate","Manhole cover","Lamppost","Street sign","Stop sign","Traffic light","Guard rail","Bollard","Bike rack","Parking meter","Vending machine","Turnstile","Shopping cart","Trolley","Wheelbarrow","Scaffold","Girder","Beam","I-beam","Truss","Rebar","Nail","Screw","Anchor","Propeller","Turbine","Gearbox","Engine block","Exhaust","Radiator","Boiler","Pipe","Valve","Faucet","Hammer","Wrench","Fork","Knife","Spoon","Car","Bike","Train","Bridge","Fence","Key","Coin","Pot","Pan","Sword","Gear","Spring"},
+	["Foods You Can Fry"] = {"Artichoke","Sesame Chicken","Yam","Pizza","Mackerel","Crepes","Mushrooms","Plantains","Schnitzel","Meatballs","Falafel","Bread","Ice cream","Turkey","Dumpings","Pakora","Samosa","Sausage","Chorizo","Spam","Tempeh","Seitan","Halloumi","Paneer","Mozzarella sticks","Camembert","Brie","Fish cake","Crab cake","Corn fritter","Zucchini fritter","Courgette flower","Onion bhaji","Bhaji","Vada","Beignet","Zeppole","Funnel cake","Elephant ear","Sopapilla","Chimichanga","Pastel","Croquette","Arancini","Scotch egg","Corn dog","Chicken wing","Chicken tender","Chicken cutlet","Katsu","Pork chop","Lamb chop","Steak","Calamari","Squid rings","Whitebait","Smelt","Anchovy","Sprat","Scampi","Soft shell crab","Oyster","Clam","Scallop","Ravioli","Tortellini","Gnocchi","Polenta fries","Halloumi fries","Sweet potato fries","Curly fries","Waffle fries","Hash brown","Rosti","Latke","Potato cake","Pineapple ring","Apple fritter","Taro","Egg","Bacon","Chicken","Fish","Chips","Fries","Donut","Onion rings","Shrimp","Tofu","Banana","Potato","Rice","Wonton","Spring roll"},
+	["Holiday and Celebrations"] = {"Annunciation","Purim","Obon","Inti Raymi","Holi","Songkran","Eid al-Adha","Yom Kippur","Bastille Day","Guy Fawkes Night","Vesak","Nowruz","Memorial Day","Labor Day","Veterans Day","Presidents Day","Columbus Day","Juneteenth","Groundhog Day","April Fools","Earth Day","Arbor Day","Flag Day","Boxing Day","Twelfth Night","Epiphany","Candlemas","Mardi Gras","Ash Wednesday","Palm Sunday","Good Friday","Pentecost","Corpus Christi","Advent","Christmas Eve","New Years Eve","Hogmanay","Burns Night","St Andrews Day","St Davids Day","St Georges Day","May Day","Beltane","Samhain","Imbolc","Lughnasadh","Yule","Ostara","Litha","Mabon","Rosh Hashanah","Sukkot","Passover","Shavuot","Tu Bishvat","Eid al-Fitr","Mawlid","Ashura","Yalda","Navratri","Durga Puja","Ganesh Chaturthi","Raksha Bandhan","Onam","Pongal","Ugadi","Lunar New Year","Lantern Festival","Qingming","Dragon Boat","Mid Autumn","Loy Krathong","Tet","Hinamatsuri","Tanabata","Seollal","Chuseok","Day of the Dead","Festa Junina","Day of the Sun","Christmas","Halloween","Thanksgiving","Easter","New Years","Valentines Day","Fourth of July","Mothers Day","Fathers Day","Birthday","St Patricks Day","Cinco de Mayo","Diwali","Hanukkah","Ramadan","Chinese New Year","Carnival"},
+	["Chores"] = {"Clean the gutters","Defrost the freezer","Pick up litter","Shovel snow","Dust shelves","Wipe counters","Clean the microwave","Descale the kettle","Clean the oven","Scour the sink","Mop floors","Sweep the porch","Vacuum stairs","Beat the rugs","Wash curtains","Clean blinds","Change bulbs","Clean mirrors","Squeegee the shower","Scrub the grout","Clean the toilet","Empty the bins","Sort recycling","Take out compost","Wash the car","Vacuum the car","Clear the drains","Rake the yard","Edge the lawn","Trim the hedge","Prune the shrubs","Deadhead the flowers","Water the garden","Weed the beds","Mulch the borders","Mow the lawn","Sweep the path","Pressure wash the drive","Clean the patio","Wipe garden furniture","Clean the shed","Clean the BBQ","Dust the blinds","Fold the laundry","Hang the washing","Iron the shirts","Sort the socks","Put clothes away","Make the bed","Change the sheets","Organize the closet","Donate old clothes","Dishes","Laundry","Vacuuming","Dusting","Mopping","Sweeping","Taking out trash","Folding clothes","Washing windows","Ironing","Weeding","Scrubbing","Raking leaves","Walking the dog","Watering plants"},
+	["Video Game Characters"] = {"Natsuki","Bongo Bongo","Curious Light","Kazumi","Zagreus","2B","Orthworm","Kefka","Solaire","Garrus","Peach","Bowser","Yoshi","Toad","Waluigi","Diddy Kong","Ganondorf","Navi","Epona","Samus","Ridley","Kirby","Meta Knight","King Dedede","Fox McCloud","Falco","Mewtwo","Jigglypuff","Gengar","Lucario","Greninja","Dr Eggman","Shadow","Amy Rose","Metal Sonic","Ratchet","Clank","Jak","Daxter","Sly Cooper","Nathan Drake","Atreus","Aloy","Ellie","Joel","Arthur Morgan","John Marston","Trevor","Michael","Franklin","CJ","Tommy Vercetti","Niko Bellic","Cortana","Doom Slayer","Gordon Freeman","Alyx","Chell","GLaDOS","Wheatley","Isaac Clarke","Big Daddy","Booker DeWitt","Elizabeth","Corvo","Emily","Geralt","Yennefer","Triss","Ciri","Aerith","Tifa","Squall","Tidus","Yuna","Zidane","Vivi","Sora","Riku","Kairi","Roxas","Joker","Ryuji","Morgana","Ann","Yusuke","Makoto","Mario","Luigi","Link","Zelda","Sonic","Tails","Knuckles","Pikachu","Charizard","Sephiroth","Cloud","Kratos","Master Chief","Lara Croft","Crash Bandicoot","Spyro","Pac-Man","Donkey Kong","Wario","Steve","Creeper","Sans"},
+	["Things in a Car"] = {"Fuse box","Air filter","Transmission","Alternator","Clutch","Brake","Accelerator","Gear stick","Handbrake","Ignition","Fob","Speedometer","Tachometer","Fuel gauge","Temperature gauge","Warning light","Rearview mirror","Side mirror","Door handle","Window crank","Window switch","Central locking","Armrest","Headrest","Lumbar support","Seat cover","Floor mat","Cargo net","Roof rack","Tow bar","Mud flap","Wheel arch","Hubcap","Alloy wheel","Spare tire","Jack","Wheel brace","Jump leads","Toolkit","Warning triangle","High vis vest","First aid kit","Fire extinguisher","Breakdown cover","Manual","Service book","Toll tag","Dash cam","Phone mount","Charger cable","Aux cable","USB port","Bluetooth","Speaker","Subwoofer","Amplifier","Aerial","Heater","Air con vent","Defroster","Wiper","Washer fluid","Coolant","Dipstick","Fuel cap","Exhaust pipe","Catalytic converter","Suspension","Shock absorber","Strut","Anti roll bar","Brake disc","Brake pad","Caliper","Hose","Belt","Pulley","Thermostat","Wallet","Hat","Bag","Money","Steering wheel","Seat","Mirror","Radio","Dashboard","Gear shift","Pedal","Glove box","Cup holder","Sun visor","Seatbelt","Headlight","Tire","Trunk","Hood","Bumper","Horn"},
+	["Sports"] = {"Chess boxing","Floorball","Bandy","Cycle ball","Korfball","Buzkashi","Pelota","Sepak takraw","Underwater hockey","Netball","Rounders","Kickball","Dodgeball","Tchoukball","Ultimate frisbee","Disc golf","Footgolf","Padel","Squash","Racquetball","Pickleball","Lawn bowls","Ringette","Broomball","Figure skating","Speed skating","Short track","Roller derby","Roller hockey","Longboarding","Freestyle skiing","Moguls","Ski jumping","Biathlon","Trail running","Fell running","Orienteering","Parkour","Free running","Bouldering","Sport climbing","Ice climbing","Mountaineering","Abseiling","Caving","Kayaking","Canoeing","Rafting","Stand up paddle","Windsurfing","Kitesurfing","Wing foiling","Sailing","Sculling","Dragon boat","Water polo","Diving","Synchro swimming","Triathlon","Duathlon","Pentathlon","Decathlon","Heptathlon","Marathon","Ultramarathon","Racewalking","Steeplechase","Hurdles","Pole vault","High jump","Long jump","Triple jump","Hammer throw","Weightlifting","Powerlifting","Strongman","Calisthenics","Rhythmic gymnastics","Trampolining","Tumbling","Acrobatics","Handball","Softball","Baseball","Ultimate","Soccer","Football","Basketball","Hockey","Tennis","Golf","Boxing","Cricket","Rugby","Volleyball","Badminton","Swimming","Gymnastics","Skiing","Surfing","Fencing","Archery","Lacrosse","Rowing","Curling"},
+	["Things Bigger Than a Car"] = {"Cruise ship","Ferris wheel","Rocket","Blue whale","Elephant","Giraffe","Motorhome","Camper van","Minibus","Coach","Double decker","Tram","Freight train","Locomotive","Barge","Cargo ship","Container ship","Oil tanker","Ferry","Aircraft carrier","Destroyer","Frigate","Zeppelin","Airship","Hot air balloon","Cargo plane","Jumbo jet","Space shuttle","Satellite","Wind turbine","Power pylon","Water tower","Silo","Grain elevator","Barn","Warehouse","Factory","Mall","Airport","Train station","Cathedral","Church","Temple","Pyramid","Statue","Monument","Fountain","Arch","Colosseum","Aqueduct","Castle","Palace","Manor","Mansion","Apartment block","Office tower","Crane","Excavator","Bulldozer","Harvester","Combine","Tanker truck","Fire engine","Ambulance","Yacht","Sailboat","Catamaran","Fishing trawler","Tugboat","Lighthouse","Dam","Bridge","Tunnel","Reservoir","Glacier","Volcano","Canyon","Waterfall","Redwood tree","Baobab","Sequoia","Humpback whale","Sperm whale","Brachiosaurus","Diplodocus","Whale shark","Giant squid","Meteor","Building","House","Tree","Mountain","Stadium","Train","Submarine","Blimp","Skyscraper","Windmill"},
+	["Things in Space"] = {"Quasar","Pulsar","Supernova","Wormhole","Black hole","Nebula","Galaxy","Asteroid","Comet","Meteor","Satellite","Space station","Solar flare","Constellation","Meteorite","Cosmic dust","Dark matter","Aurora","Orbit","Star","Planet","Moon","Rocket","Astronaut","Telescope","Space suit","Helmet","Air lock","Spacecraft","Shuttle","Probe","Lander","Rover","Docking port","Solar panel","Thruster","Fuel tank","Cockpit","Mission control","Launch pad","Countdown","Gravity","Zero gravity","Vacuum","Radiation","Solar wind","Light year","Parallax","Exoplanet","Dwarf planet","Gas giant","Ring system","Ice giant","Crater","Mare","Regolith","Asteroid belt","Kuiper belt","Oort cloud","Milky Way","Andromeda","Hubble","James Webb","Space debris","Heat shield","Parachute","Splashdown","Space walk","Robotic arm","Cupola","Module","Habitat"},
+	["Summer Things"] = {"Sprinkler","Water balloon","Fireflies","Hammock","Popsicle","Sunscreen","Sunglasses","Beach","Pool","Ice cream","Lemonade","Shorts","Flip flops","Barbecue","Camping","Fan","Air conditioning","Sunhat","Picnic","Sunburn","Sandals","Watermelon","Kite","Slip and slide","Water gun","Beach ball","Pool float","Sun lounger","Parasol","Cooler","Ice lolly","Slushie","Frozen yogurt","Corn on the cob","Burgers","Hot dogs","Ice cubes","Cold shower","Sundress","Tank top","Swim trunks","Bikini","Rash guard","Snorkel","Goggles","Beach towel","Bucket and spade","Sandcastle","Shells","Boardwalk","Ice cream van","Lemonade stand","Fruit salad","Mango","Peach","Cherry","Berries","Cicadas","Lightning bugs","Campfire","Marshmallows","Bonfire","Tent","Sleeping bag","Road trip","Water park","Rope swing","Lake","Canoe","Kayak","Fishing","Crabbing"},
+	["Exercises"] = {"Mountain climber","Burpee","Jumping jack","Plank","Lunge","Squat","Push up","Sit up","Pull up","Crunch","Deadlift","Bench press","Bicep curl","Running","Cycling","Swimming","Yoga","Stretching","Rowing","Jump rope","Skipping","Leg press","Shuttle run","High knees","Wall sit","Sit through","Bear crawl","Crab walk","Bird dog","Dead bug","Bridge","Hip thrust","Calf raise","Leg raise","Russian twist","Bicycle crunch","Flutter kick","Superman","Side plank","Pike push up","Diamond push up","Archer push up","Pistol squat","Bulgarian split squat","Step up","Box jump","Broad jump","Sprint","Hill sprint","Stair climb","Shadow boxing","Kickboxing","Kettlebell swing","Turkish get up","Clean and press","Overhead press","Lateral raise","Front raise","Shrug","Row","Lat pulldown","Face pull","Tricep dip","Skull crusher","Hammer curl","Wrist curl","Farmers walk","Sled push","Battle ropes","Tire flip","Rope climb","Dip","Chin up","Hanging leg raise","Toe touch","Side bend","Neck roll","Ankle circles","Arm circles"},
+	["Compliments"] = {"Witty","Thoughtful","Hardworking","Inspiring","Confident","Charming","Creative","Generous","Honest","Loyal","Patient","Radiant","Hilarious","Graceful","Humble","Charismatic","Brilliant","Clever","Elegant","Warm","Kind","Genuine","Sincere","Dependable","Reliable","Attentive","Considerate","Empathetic","Perceptive","Insightful","Articulate","Poised","Diligent","Driven","Resourceful","Adaptable","Playful","Effortless","Natural","Smooth","Sharp","Quick","Focused","Balanced","Grounded","Sunny","Bubbly","Vibrant","Captivating","Magnetic","Encouraging","Supportive","Uplifting","Selfless","Brave","Bold","Fearless","Adventurous","Curious","Smart","Funny","Beautiful","Handsome","Talented","Friendly"},
+	["Things That Are Red"] = {"Ladybug","Poppy","Ember","Valentine","Santa suit","Coca Cola","Ketchup","Lobster","Cardinal","Chili pepper","Brick","Tomato","Cherry","Ruby","Fire truck","Stop sign","Blood","Rose","Redwood","Barn","Apple","Strawberry","Raspberry","Cranberry","Pomegranate","Red pepper","Radish","Beet","Red onion","Red cabbage","Kidney bean","Red lentil","Watermelon flesh","Dragon fruit","Red grapefruit","Salsa","Hot sauce","Sriracha","Tomato sauce","Pizza sauce","Jam","Jelly","Cranberry sauce","Red velvet cake","Red wine","Cherry cola","Red bull","Red gummy","Red skittle","Licorice","Red vines","Swedish fish","Red lipstick","Nail polish","Red carpet","Red light","Fire alarm","Fire extinguisher","Hydrant","Red cross","Red flag","Red panda","Red fox","Red squirrel","Robin","Red admiral","Red-winged blackbird","Scarlet macaw","Red-eyed tree frog","Ruby-throated hummingbird","Red ant","Fire ant"},
+	["Fruits & Vegetables"] = {"Beet","Lettuce","Celery","Pepper","Tomato","Pumpkin","Cucumber","Cabbage","Spinach","Corn","Onion","Potato","Broccoli","Carrot","Lime","Lemon","Kiwi","Pineapple","Watermelon","Cherry","Pear","Peach","Mango","Strawberry","Grape","Orange","Banana","Apple","Raspberry","Blueberry","Avocado","Zucchini","Radish","Cauliflower","Kale","Brussels sprout","Asparagus","Artichoke","Leek","Shallot","Turnip","Parsnip","Swede","Yam","Sweet potato","Squash","Butternut squash","Courgette","Eggplant","Bell pepper","Chili","Okra","Snow pea","Green bean","Runner bean","Broad bean","Mangetout","Fennel","Rhubarb","Fig","Date","Prune","Raisin","Apricot","Nectarine","Plum","Coconut","Papaya","Guava","Lychee","Persimmon","Pomegranate","Cranberry","Blackberry","Gooseberry","Redcurrant","Blackcurrant","Elderberry","Mulberry","Starfruit","Dragonfruit","Passionfruit","Kumquat","Clementine","Satsuma","Tangerine","Grapefruit","Melon","Honeydew","Cantaloupe","Plantain","Tamarind"},
+	["Roblox Games"] = {"Grow a Garden","Bee Swarm Simulator","Natural Disaster Survival","Tower of Hell","Pet Simulator","Murder Mystery 2","Bloxburg","Dress to Impress","Phantom Forces","Slap Battles","Anime Fighting Simulator","Hide and Seek","Steep Steps","Combat Warriors","Bedwars","Rivals","Tower Defense","Adopt Me","Blox Fruits","Brookhaven","Jailbreak","Piggy","Arsenal","Doors","Obby","Tycoon","Simulator","Parkour","Racing","Sword Fighting Simulator","Pet Simulator X","Pet Simulator 99","Bee Swarm","Mining Simulator","Clicker Simulator","Anime Adventures","All Star Tower Defense","Tower Heroes","Rush Point","Hell Tower","Flood Escape 2","Speed Run 4","Kart Racing","Driving Empire","Vehicle Tycoon","Restaurant Tycoon","Bakery Tycoon","Theme Park Tycoon","Pizza Place","Work at a Pizza Place","Flee the Facility","A Dusty Trip","Dead Rails","99 Nights in the Forest","Blue Lock Rivals","Hero Battlegrounds","Anime Vanguards","Sols RNG","Pet Catchers"},
+	["Things That Fly"] = {"Hot air balloon","Paper airplane","Glider","Blimp","Drone","Kite","Balloon","Helicopter","Rocket","Jet","Plane","Frisbee","Parachute","Seagull","Falcon","Moth","Dragonfly","Firework","Bumblebee","Hornet","Wasp","Ladybug","Butterfly","Bat","Eagle","Hawk","Owl","Crow","Raven","Vulture","Condor","Albatross","Pelican","Heron","Stork","Swan","Goose","Duck","Pigeon","Sparrow","Starling","Swallow","Swift","Hummingbird","Kingfisher","Woodpecker","Magpie","Jay","Nighthawk","Kestrel","Osprey","Harrier","Buzzard","Bald eagle","Golden eagle","Peregrine","Sparrowhawk","Owl butterfly","Comet moth","Flying fish","Flying squirrel","Sugar glider","Colugo","Flying lemur","Pterodactyl","Pteranodon","Microlight","Ultralight","Hang glider","Paraglider","Wingsuit","Zeppelin","Airship","Weather balloon","Space shuttle","Space station"},
+	["Things Smaller Than a Shoe"] = {"Sand grain","Rice grain","Crumb","Sesame seed","Poppy seed","Sunflower seed","Speck of dust","Pinhead","Bead","Sequins","Glitter flake","Staple","Thumbtack","Drawing pin","Wing nut","Fuse","LED bulb","Watch battery","Dime","Nickel","Penny","Token","Bus ticket","Receipt","Business card","Gum wrapper","Toothpick","Cocktail stick","Matchstick","Birthday candle","Tea light","Zipper pull","Hook and eye","Popper","Snap fastener","Pom pom","Die","Domino","Poker chip","Puzzle piece","Lego brick","Crayon stub","Chalk piece","Pencil shaving","Safety pin","Bobby pin","Hair tie","Rubber band","Sticker","Confetti piece","Sparkler","Firecracker","Snail","Aphid","Gnat","Midge","Flea","Tick","Mite","Spiderling","Maggot","Cocoon","Grasshopper","Tadpole","Ant","Coin","Key","Ring","Button","Pencil","Eraser","Paperclip","Stamp","Marble","Earring","Needle","Nail","Screw","Battery","Match","Pill","Seed"},
+	["Countries"] = {"Jamaica","Cuba","Morocco","New Zealand","Australia","Indonesia","Thailand","Vietnam","Korea","Japan","China","India","Kenya","Nigeria","Egypt","Iceland","Finland","Denmark","Norway","Sweden","Ukraine","Russia","Turkey","Greece","Poland","Austria","Switzerland","Belgium","Netherlands","Ireland","England","Portugal","Italy","Spain","Germany","France","Peru","Chile","Argentina","Brazil","Mexico","Canada","USA","Colombia","Ecuador","Bolivia","Venezuela","Uruguay","Paraguay","Panama","Costa Rica","Honduras","Guatemala","Belize","Nicaragua","El Salvador","Bahamas","Barbados","Haiti","Dominican Republic","Trinidad","Guyana","Suriname","Fiji","Samoa","Tonga","Vanuatu","Palau","Micronesia","Maldives","Sri Lanka","Nepal","Bhutan","Bangladesh","Pakistan","Afghanistan","Iran","Iraq","Syria","Jordan","Lebanon","Israel","Saudi Arabia","Yemen","Oman","Qatar","Kuwait","Bahrain","UAE","Libya","Tunisia","Algeria","Sudan","Ethiopia","Somalia","Ghana","Senegal","Mali","Niger","Chad","Cameroon","Congo","Angola","Zambia","Zimbabwe","Botswana","Namibia","Mozambique","Tanzania","Uganda","Rwanda","Madagascar"},
+	["Colors"] = {"Silver","Gold","Violet","Indigo","Crimson","Turquoise","Lavender","Ivory","Beige","Olive","Navy","Maroon","Magenta","Cyan","Teal","Scarlet","Amber","Mint","Coral","Salmon","Peach","Apricot","Mustard","Ochre","Sienna","Umber","Khaki","Fuchsia","Plum","Mauve","Lilac","Periwinkle","Cerulean","Cobalt","Azure","Aqua","Jade","Emerald","Forest green","Lime","Chartreuse","Sage","Moss","Taupe","Tan","Chestnut","Chocolate","Espresso","Charcoal","Slate","Gunmetal","Snow","Cream","Pearl","Opal","Rose gold","Copper","Bronze","Brass","Rust","Burgundy","Wine","Oxblood","Carmine","Vermilion","Tangerine","Pumpkin","Marigold","Saffron","Lemon","Canary","Sky blue","Baby blue","Powder blue","Royal blue","Midnight blue","Steel blue","Sea green","Kelly green","Neon green","Neon pink","Hot pink","Bubblegum","Blush","Flamingo","Red","Orange","Yellow","Green","Blue","Purple","Pink","Brown","Black","White","Gray"},
+	["Things in a House"] = {"Vase","Painting","Staircase","Dresser","Closet","Curtain","Pillow","Blanket","Clock","Bookshelf","Shower","Toilet","Sink","Window","Door","Rug","Lamp","Oven","Fridge","TV","Bed","Chair","Table","Couch","Mirror","Radiator","Broom","Trash can","Sofa","Armchair","Ottoman","Coffee table","Side table","Desk","Nightstand","Wardrobe","Chest of drawers","Bedside lamp","Wall clock","Alarm clock","Doorbell","Doorknob","Hinge","Latch","Letterbox","Mailbox","Porch","Step","Hallway","Landing","Attic","Loft","Basement","Cellar","Utility room","Laundry room","Boiler","Water heater","Fuse box","Thermostat","Smoke alarm","Fire extinguisher","First aid kit","Toolbox","Ironing board","Drying rack","Vacuum cleaner","Mop","Bucket","Dustpan","Dish rack","Spice rack","Pantry","Cutlery drawer","Bin","Recycling bin","Compost bin","Shoe rack","Coat hooks","Umbrella stand","Key bowl","Fruit bowl","Picture frame","Photo album","Shelf","Wall shelf","Cabinet","Cupboard","Drawer","Handle","Skirting board","Ceiling","Floorboards","Tile","Wallpaper","Paint","Plug socket","Light switch","Lampshade","Chandelier","Blind","Shutter"},
+	["Internet Slang and Acronyms"] = {"Rizz","Goat","Mid","Bet","Slay","Sus","Cap","FR","WDYM","RN","GTG","AFK","TTYL","BTW","YOLO","FOMO","SMH","NGL","IMO","IDK","TBH","OMG","BRB","LOL","Ghosting","Flex","No cap","Delulu","Ick","Sigma","Bussin","Lit","Fire","Drip","Stan","Snatched","Glow up","Receipts","Tea","Spill","Shade","Clapback","Savage","Mood","Vibe","Vibing","Salty","Pressed","Petty","Ratchet","Bougie","Gucci","Fam","Bruh","Sheesh","Yeet","Skrrt","Hop off","Lowkey","Highkey","Deadass","Periodt","Finna","Gonna","Ima","Tryna","Oof","RIP","F","GG","EZ","Pog","Poggers","W","L","Ratio","Touch grass","Cope","Seethe","Based","Cringe","Normie","Slaps","Banger","Bop","Hits different"},
+	["Snacks"] = {"Pork rinds","Rice cakes","String cheese","Fruit snacks","Granola bar","Hummus","Salsa","Trail mix","Beef jerky","Pringles","Cheetos","Doritos","Goldfish","Cookies","Crackers","Popcorn","Pretzels","Chips","Gummies","Chocolate","Nuts","Yogurt","Pudding","Celery sticks","Nachos","Guacamole","Tortilla chips","Potato chips","Corn chips","Pita chips","Bagel chips","Cheese puffs","Cheese curls","Cheese cubes","Crackers and cheese","Peanut butter crackers","Ants on a log","Apple slices","Banana chips","Plantain chips","Dried mango","Dried apricots","Raisins","Cranberries","Trail bars","Protein bar","Energy bar","Cereal bar","Oatmeal cookies","Fig bars","Animal crackers","Graham crackers","Saltines","Oyster crackers","Breadsticks","Cheese sticks","Jerky sticks","Slim jims","Sunflower seeds","Pumpkin seeds","Pistachios","Almonds","Cashews","Peanuts","Pecans","Walnuts","Macadamias","Edamame","Olives","Pickles","Rice crispy treats","Marshmallows","Jelly beans","Gummy bears","Sour worms","Lollipops","Hard candy"},
+	["Video Games"] = {"Roblox","Minecraft","Fortnite","Among Us","Tetris","Pac Man","Mario","Zelda","Pokemon","Sonic","Halo","Call of Duty","Overwatch","Valorant","League of Legends","Skyrim","Fallout","Rocket League","GTA","Elden Ring","Dark Souls","Terraria","Stardew Valley","FIFA","Madden","NBA 2K","Mario Kart","Super Smash Bros","Animal Crossing","Splatoon","Metroid","Kirby","Donkey Kong","Crash Bandicoot","Spyro","Ratchet and Clank","Jak and Daxter","Sly Cooper","Uncharted","Last of Us","God of War","Horizon","Ghost of Tsushima","Bloodborne","Sekiro","Nioh","Monster Hunter","Diablo","World of Warcraft","Final Fantasy","Persona","Yakuza","Resident Evil","Silent Hill","Dead Space","Bioshock","Portal","Half Life","Counter Strike","Team Fortress","Dota","Apex Legends","PUBG","Warzone","Battlefield","Destiny","Borderlands","Doom","Quake","Wolfenstein","Hollow Knight","Celeste","Cuphead","Undertale","Deltarune","Hades","Slay the Spire","Balatro","Vampire Survivors"},
+	["Ways to Move"] = {"Glide","Leap","Gallop","Shuffle","Sprint","Dance","Climb","Skate","Bike","Drive","Fly","Swim","Slide","Roll","Crawl","Jump","Hop","Skip","Run","Walk","Scoot","Tiptoe","March","Stroll","Strut","Sashay","Prance","Bounce","Bound","Vault","Clamber","Scramble","Scale","Wriggle","Squirm","Slither","Waddle","Stagger","Limp","Hobble","Trudge","Trek","Hike","Amble","Meander","Saunter","Wander","Dawdle","Dash","Bolt","Dart","Zoom","Race","Charge","Rush","Careen","Swoop","Soar","Float","Drift","Hover","Descend","Sink","Paddle","Row","Punt","Pedal","Coast","Cruise","Motor","Sail","Surf","Skim","Ski","Snowboard","Ice skate","Roller skate","Skateboard","Scooter","Segway","Wheelchair","Stilts","Pogo","Trampoline"},
+	["Things at a Party"] = {"Karaoke","Disco ball","Photobooth","Confetti","Streamers","Piñata","Party hats","Balloons","Cake","Candles","Music","Dancing","Gifts","DJ","Drinks","Snacks","Games","Decorations","Invitations","Friends","Presents","Cups","Plates","Napkins","Speaker","Playlist","Bunting","Banner","Tablecloth","Centerpiece","Favors","Goodie bags","Name tags","Door prize","Photo wall","Backdrop","Props","Silly hats","Blowers","Poppers","Sparklers","Punch bowl","Ice bucket","Cooler","Bottle opener","Corkscrew","Coasters","Trash bags","Paper towels","Chairs","Tables","Canopy","String lights","Lanterns","Firepit","Grill","Burgers","Hot dogs","Chips and dip","Fruit platter","Cheese board","Pizza boxes","Birthday cake","Cupcakes","Ice cream","Scoops","Sundae bar","Mocktails","Punch","Soda","Ice","Straws","Stirrers","Umbrellas","Song requests","Dance floor","Conga line","Limbo","Charades","Musical chairs","Trivia","Board games","Cards","Bingo","Prize table"},
+}
+
+-- ============================================================
+-- INDEX / RESOLVE
+-- ============================================================
+local STOP = {things=true,thing=true,that=true,are=true,the=true,and=true,you=true,can=true,at=true,of=true,with=true,on=true,your=true,is=true,to=true,for=true,a=true,an=true,it=true}
+local function norm(s)
+	s = tostring(s):lower()
+	s = s:gsub("[^%a%d%s]", ""):gsub("%s+", " ")
+	return (s:gsub("^%s+", ""):gsub("%s+$", ""))
+end
+
+local INDEX = {}
+for key in pairs(DATA) do INDEX[norm(key)] = key end
+
+local function resolve(raw)
+	if not raw then return nil end
+	local n = norm(raw)
+	if n == "" then return nil end
+	if INDEX[n] then return INDEX[n], "exact" end
+	local words = {}
+	for w in n:gmatch("%a+") do words[w] = true end
+	local best, bestScore = nil, 0
+	for name, key in pairs(INDEX) do
+		local score = 0
+		for w in name:gmatch("%a+") do
+			if not STOP[w] and words[w] then score = score + 1 end
+		end
+		if score > bestScore then bestScore, best = score, key end
+	end
+	if bestScore >= 1 then return best, "words" end
+	return nil, "none"
+end
+
+-- ============================================================
+-- REMOTES / SUBMIT
+-- ============================================================
+local submitRemote
+local function findSubmitRemote()
+	if submitRemote and submitRemote.Parent then return submitRemote end
+	submitRemote = nil
+	local exact = {"submitword","submit","submitanswer","answer","guess","sendword"}
+	for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
+		if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then
+			local ln = d.Name:lower()
+			for _, e in ipairs(exact) do
+				if ln == e then submitRemote = d; return submitRemote end
+			end
+		end
+	end
+	for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
+		if (d:IsA("RemoteEvent") or d:IsA("RemoteFunction")) and d.Name:lower():find("submit") then
+			submitRemote = d; return submitRemote
+		end
+	end
+	return nil
+end
+
+local function findBox()
+	local best
+	for _, d in ipairs(player:GetDescendants()) do
+		if d:IsA("TextBox") and d.Visible and d.AbsoluteSize.Magnitude > 0 then
+			local sg = d:FindFirstAncestorWhichIsA("ScreenGui")
+			if sg and sg.Enabled then
+				if not best or d.AbsolutePosition.Y > best.AbsolutePosition.Y then best = d end
+			end
+		end
+	end
+	return best
+end
+
+local function uiType(word)
+	local box = findBox()
+	if not box then return false end
+	pcall(function() box:CaptureFocus(); box.Text = word end)
+	task.wait(0.03)
+	pcall(function()
+		VirtualInputManager:SendKeyEvent(true, Enum.KeyCode.Return, false, game)
+		task.wait(0.02)
+		VirtualInputManager:SendKeyEvent(false, Enum.KeyCode.Return, false, game)
+		box:ReleaseFocus(true)
+	end)
+	return true
+end
+
+local function fireWord(word)
+	local remote = findSubmitRemote()
+	if remote then
+		local ok = pcall(function()
+			if remote:IsA("RemoteFunction") then remote:InvokeServer(word) else remote:FireServer(word) end
+		end)
+		if ok then return "remote" end
+	end
+	if uiType(word) then return "ui" end
+	return "none"
+end
+
+-- ============================================================
+-- UI
+-- ============================================================
+local C = { bg = Color3.fromRGB(18,20,26), bar = Color3.fromRGB(27,30,39), accent = Color3.fromRGB(77,163,255), off = Color3.fromRGB(52,56,68), text = Color3.fromRGB(235,238,245), dim = Color3.fromRGB(138,146,164), line = Color3.fromRGB(48,53,66) }
+local function mk(cls, props, parent)
+	local o = Instance.new(cls)
+	for k, v in pairs(props) do o[k] = v end
+	o.Parent = parent
+	return o
+end
+
+local gui = mk("ScreenGui", { Name = "NTA_AutoAnswer", ResetOnSpawn = false, IgnoreGuiInset = true, DisplayOrder = 999, ZIndexBehavior = Enum.ZIndexBehavior.Sibling }, nil)
+pcall(function() gui.Parent = gethui() end)
+if not gui.Parent then gui.Parent = player:WaitForChild("PlayerGui") end
+
+local panel = mk("Frame", { Size = UDim2.fromOffset(300, 280), Position = UDim2.new(0.5, 0, 0.5, 0), AnchorPoint = Vector2.new(0.5, 0.5), BackgroundColor3 = C.bg, BorderSizePixel = 0 }, gui)
+mk("UICorner", { CornerRadius = UDim.new(0, 12) }, panel)
+mk("UIStroke", { Color = C.line, Thickness = 1 }, panel)
+
+local titleBar = mk("Frame", { Size = UDim2.new(1, 0, 0, 34), BackgroundColor3 = C.bar, BorderSizePixel = 0 }, panel)
+mk("UICorner", { CornerRadius = UDim.new(0, 12) }, titleBar)
+mk("Frame", { Size = UDim2.new(1, 0, 0, 14), Position = UDim2.new(0, 0, 1, -14), BackgroundColor3 = C.bar, BorderSizePixel = 0 }, titleBar)
+mk("TextLabel", { Size = UDim2.new(1, -16, 1, 0), Position = UDim2.new(0, 12, 0, 0), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 13, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, Text = "NAME THEM ALL  •  AUTO" }, titleBar)
+
+local statusDot = mk("Frame", { Size = UDim2.fromOffset(8, 8), Position = UDim2.new(1, -18, 0.5, -4), BackgroundColor3 = C.off, BorderSizePixel = 0 }, titleBar)
+mk("UICorner", { CornerRadius = UDim.new(1, 0) }, statusDot)
+
+local toggle = mk("TextButton", { Size = UDim2.new(1, -24, 0, 42), Position = UDim2.new(0, 12, 0, 42), BackgroundColor3 = C.off, BorderSizePixel = 0, AutoButtonColor = false, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = C.text, Text = "OFF" }, panel)
+mk("UICorner", { CornerRadius = UDim.new(0, 10) }, toggle)
+
+mk("TextLabel", { Size = UDim2.new(1, -24, 0, 12), Position = UDim2.new(0, 12, 0, 92), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Left, Text = "DETECTED" }, panel)
+
+local detectedLbl = mk("TextLabel", { Size = UDim2.new(0.62, -12, 0, 20), Position = UDim2.new(0, 12, 0, 106), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 15, TextColor3 = C.text, TextXAlignment = Enum.TextXAlignment.Left, TextTruncate = Enum.TextTruncate.AtEnd, Text = "—" }, panel)
+
+local progressLbl = mk("TextLabel", { Size = UDim2.new(0.38, -12, 0, 20), Position = UDim2.new(0.62, 0, 0, 106), BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 12, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Right, Text = "0 / 0" }, panel)
+
+local delayLbl = mk("TextLabel", { Size = UDim2.new(1, -24, 0, 12), Position = UDim2.new(0, 12, 0, 132), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Left, Text = "DELAY  0.10s" }, panel)
+
+local slider = mk("Frame", { Size = UDim2.new(1, -24, 0, 8), Position = UDim2.new(0, 12, 0, 150), BackgroundColor3 = Color3.fromRGB(38, 42, 53), BorderSizePixel = 0 }, panel)
+mk("UICorner", { CornerRadius = UDim.new(1, 0) }, slider)
+local sliderFill = mk("Frame", { Size = UDim2.new(0, 0, 1, 0), BackgroundColor3 = C.accent, BorderSizePixel = 0 }, slider)
+mk("UICorner", { CornerRadius = UDim.new(1, 0) }, sliderFill)
+local sliderKnob = mk("Frame", { Size = UDim2.fromOffset(14, 14), AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.new(0, 0, 0.5, 0), BackgroundColor3 = C.text, BorderSizePixel = 0 }, slider)
+mk("UICorner", { CornerRadius = UDim.new(1, 0) }, sliderKnob)
+
+mk("TextLabel", { Size = UDim2.new(1, -24, 0, 12), Position = UDim2.new(0, 12, 0, 162), BackgroundTransparency = 1, Font = Enum.Font.GothamBold, TextSize = 10, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Left, Text = "MANUAL CATEGORY (OPTIONAL)" }, panel)
+
+local overrideBox = mk("TextBox", { Size = UDim2.new(1, -24, 0, 28), Position = UDim2.new(0, 12, 0, 176), BackgroundColor3 = Color3.fromRGB(30, 33, 42), BorderSizePixel = 0, Font = Enum.Font.Gotham, TextSize = 12, TextColor3 = C.text, PlaceholderText = "type a category, press Enter", PlaceholderColor3 = Color3.fromRGB(105, 112, 128), TextXAlignment = Enum.TextXAlignment.Left, ClearTextOnFocus = false, Text = "" }, panel)
+mk("UICorner", { CornerRadius = UDim.new(0, 8) }, overrideBox)
+mk("UIPadding", { PaddingLeft = UDim.new(0, 8), PaddingRight = UDim.new(0, 8) }, overrideBox)
+
+local testBtn = mk("TextButton", { Size = UDim2.new(0.5, -18, 0, 32), Position = UDim2.new(0, 12, 0, 210), BackgroundColor3 = Color3.fromRGB(38, 42, 53), BorderSizePixel = 0, AutoButtonColor = false, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = C.text, Text = "TEST FIRE" }, panel)
+mk("UICorner", { CornerRadius = UDim.new(0, 8) }, testBtn)
+local unloadBtn = mk("TextButton", { Size = UDim2.new(0.5, -18, 0, 32), Position = UDim2.new(0.5, 6, 0, 210), BackgroundColor3 = Color3.fromRGB(38, 42, 53), BorderSizePixel = 0, AutoButtonColor = false, Font = Enum.Font.GothamBold, TextSize = 12, TextColor3 = Color3.fromRGB(255, 130, 130), Text = "UNLOAD" }, panel)
+mk("UICorner", { CornerRadius = UDim.new(0, 8) }, unloadBtn)
+
+local footer = mk("TextLabel", { Size = UDim2.new(1, -24, 0, 24), Position = UDim2.new(0, 12, 0, 248), BackgroundTransparency = 1, Font = Enum.Font.Gotham, TextSize = 10, TextColor3 = C.dim, TextXAlignment = Enum.TextXAlignment.Left, TextWrapped = true, Text = "scanning..." }, panel)
+
+local function setFooter(t, col) footer.Text = t; footer.TextColor3 = col or C.dim end
+local function refreshRemote()
+	local r = findSubmitRemote()
+	if r then setFooter("REMOTE: " .. r:GetFullName()) else setFooter("REMOTE: none — UI fallback", Color3.fromRGB(255, 190, 90)) end
+end
+local function updateProgress() progressLbl.Text = State.fired .. " / " .. State.total end
+local function setDelay(v)
+	State.delay = v
+	local f = (v - 0.1) / 0.9
+	sliderFill.Size = UDim2.new(f, 0, 1, 0)
+	sliderKnob.Position = UDim2.new(f, 0, 0.5, 0)
+	delayLbl.Text = string.format("DELAY  %.2fs", v)
+end
+
+-- input
+local dragging, dragStart, startPos, pressPos, sliding
+bind(titleBar.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		dragging = true; dragStart = i.Position; startPos = panel.Position
+	end
+end))
+bind(UserInputService.InputChanged:Connect(function(i)
+	if dragging and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		local d = i.Position - dragStart
+		panel.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+	elseif sliding and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+		local f = math.clamp((i.Position.X - slider.AbsolutePosition.X) / slider.AbsoluteSize.X, 0, 1)
+		setDelay(0.1 + f * 0.9)
+	end
+end))
+bind(UserInputService.InputEnded:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		dragging = false; sliding = false; pressPos = nil
+	end
+end))
+bind(slider.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+		sliding = true
+		local f = math.clamp((i.Position.X - slider.AbsolutePosition.X) / slider.AbsoluteSize.X, 0, 1)
+		setDelay(0.1 + f * 0.9)
+	end
+end))
+
+-- ============================================================
+-- CORE
+-- ============================================================
+local function runList(key)
+	if not key or not DATA[key] then return end
+	gen = gen + 1
+	local mygen = gen
+	State.fired, State.total = 0, #DATA[key]
+	updateProgress()
+	for _, w in ipairs(DATA[key]) do
+		if not State.running or mygen ~= gen then break end
+		fireWord(w)
+		State.fired += 1
+		updateProgress()
+		task.wait(State.delay)
+	end
+end
+
+local function setRunning(v)
+	State.running = v
+	if v then
+		toggle.Text = "ON"; toggle.BackgroundColor3 = C.accent
+		statusDot.BackgroundColor3 = Color3.fromRGB(120, 255, 150)
+		if State.category then task.spawn(function() runList(State.category) end) end
+	else
+		gen = gen + 1
+		toggle.Text = "OFF"; toggle.BackgroundColor3 = C.off
+		statusDot.BackgroundColor3 = C.off
+	end
+end
+
+local function setCategory(raw, source)
+	if not raw then return end
+	local key, how = resolve(raw)
+	if not key then
+		print("[NTA] unresolved:", raw)
+		setFooter("UNKNOWN: " .. tostring(raw), Color3.fromRGB(255, 150, 150))
+		detectedLbl.Text = tostring(raw)
+		detectedLbl.TextColor3 = Color3.fromRGB(255, 190, 90)
+		State.category = nil
+		return
+	end
+	if key == State.category and State.source == source then return end
+	State.category = key
+	State.source = source
+	State.fired, State.total = 0, 0
+	updateProgress()
+	detectedLbl.Text = key
+	detectedLbl.TextColor3 = C.text
+	setFooter("MATCH " .. how .. " via " .. source .. "  (" .. #DATA[key] .. ")", C.dim)
+	print("[NTA] matched:", key, how, "via", source)
+	if State.running then task.spawn(function() runList(key) end) end
+end
+
+bind(toggle.InputBegan:Connect(function(i)
+	if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then pressPos = i.Position end
+end))
+bind(toggle.InputEnded:Connect(function(i)
+	if pressPos and (i.Position - pressPos).Magnitude < 10 then setRunning(not State.running) end
+	pressPos = nil
+end))
+
+bind(testBtn.MouseButton1Click:Connect(function()
+	local list = State.category and DATA[State.category]
+	if not list then setFooter("no category yet", Color3.fromRGB(255, 190, 90)); return end
+	for i = 1, math.min(3, #list) do
+		print("[NTA TEST]", list[i], "->", fireWord(list[i]))
+		task.wait(0.15)
+	end
+	refreshRemote()
+end))
+
+bind(overrideBox.FocusLost:Connect(function(enter)
+	local txt = overrideBox.Text
+	if not txt or txt == "" then return end
+	setCategory(txt, "manual")
+end))
+
+-- ============================================================
+-- DETECTION: remote
+-- ============================================================
+local function extract(...)
+	for i = 1, select("#", ...) do
+		local v = select(i, ...)
+		local t = type(v)
+		if t == "string" then return v
+		elseif t == "number" then return tostring(v)
+		elseif t == "table" then
+			for _, k in ipairs({"category","Category","topic","Topic","name","Name","text","Text"}) do
+				if type(v[k]) == "string" then return v[k] end
+			end
+			for _, vv in pairs(v) do if type(vv) == "string" then return vv end end
+		end
+	end
+	return nil
+end
+
+local function onRound(...)
+	local raw = extract(...)
+	print("[NTA REMOTE CAT]", tostring(raw))
+	if raw then setCategory(raw, "remote") end
+end
+
+local bound = {}
+local function scanRounds()
+	for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
+		if d:IsA("RemoteEvent") and d.Name:lower():find("round") and not bound[d] then
+			bound[d] = true
+			print("[NTA] bound:", d:GetFullName())
+			bind(d.OnClientEvent:Connect(onRound))
+		end
+	end
+end
+
+-- ============================================================
+-- DETECTION: screen
+-- ============================================================
+local function scoreText(txt)
+	local key, how = resolve(txt)
+	if not key then return nil, 0 end
+	if how == "exact" then return key, 100 end
+	return key, 1
+end
+
+local function screenScan()
+	if not findBox() then return end
+	local bestKey, bestScore = nil, 0
+	for _, d in ipairs(player:GetDescendants()) do
+		if d:IsA("TextLabel") and d.Visible and d.AbsoluteSize.Magnitude > 0 then
+			local t = d.Text
+			if t and #t >= 3 and #t <= 60 then
+				local key, score = scoreText(t)
+				if key and score > bestScore then bestKey, bestScore = key, score end
+			end
+		end
+	end
+	if bestKey then setCategory(bestKey, "screen") end
+end
+
+print("========== NTA DIAGNOSTIC ==========")
+for _, d in ipairs(ReplicatedStorage:GetDescendants()) do
+	if d:IsA("RemoteEvent") or d:IsA("RemoteFunction") then print("[" .. d.ClassName .. "] " .. d:GetFullName()) end
+end
+print("====================================")
+
+getgenv().NTA_Unload = function()
+	State.running = false; gen = gen + 1
+	for _, c in ipairs(Conns) do pcall(function() c:Disconnect() end) end
+	table.clear(Conns)
+	if gui then pcall(function() gui:Destroy() end) end
+	getgenv().NTA_Loaded = false
+	print("[NTA] unloaded")
+end
+bind(unloadBtn.MouseButton1Click:Connect(function() getgenv().NTA_Unload() end))
+
+refreshRemote()
+task.spawn(function()
+	while gui.Parent do
+		pcall(scanRounds)
+		pcall(screenScan)
+		task.wait(0.25)
+	end
+end)
+print("[NTA] loaded")
